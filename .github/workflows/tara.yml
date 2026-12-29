@@ -1,0 +1,40 @@
+name: KPSS İlan Ajanı
+
+on:
+  schedule:
+    - cron: '30 6 * * *'   # Türkiye saati 09:30
+    - cron: '30 15 * * *'  # Türkiye saati 18:30
+  workflow_dispatch:       # İstediğin an GitHub'dan "Run workflow" ile elle çalıştırma
+
+permissions:
+  contents: write
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repoyu çek
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Kütüphaneleri yükle
+        run: pip install -r requirements.txt
+
+      - name: Ajanı çalıştır
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python ajan.py
+
+      - name: Görülen ilanları kaydet
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "KPSS Ajanı"
+          git add gorulen_ilanlar.json
+          git diff --staged --quiet || git commit -m "Görülen ilanlar güncellendi"
+          git push
